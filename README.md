@@ -1,6 +1,6 @@
 # Auth API: autenticação com JWT e refresh token
 
-[![CI](https://github.com/JorgeBublitz/ApiLogin-Node.Js/actions/workflows/ci.yml/badge.svg)](https://github.com/JorgeBublitz/ApiLogin-Node.Js/actions/workflows/ci.yml)
+[![CI](https://github.com/JorgeBublitz/node-jwt-auth-api/actions/workflows/ci.yml/badge.svg)](https://github.com/JorgeBublitz/node-jwt-auth-api/actions/workflows/ci.yml)
 ![Node.js](https://img.shields.io/badge/Node.js-22-339933?logo=node.js&logoColor=white)
 ![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178C6?logo=typescript&logoColor=white)
 [![Licença](https://img.shields.io/badge/licen%C3%A7a-MIT-informational)](LICENSE)
@@ -66,7 +66,7 @@ Node.js · TypeScript · Express 5 · Prisma · PostgreSQL · JWT · bcryptjs ·
 **Pré-requisitos:** Node.js 20 ou superior e um PostgreSQL acessível.
 
 ```bash
-git clone https://github.com/JorgeBublitz/ApiLogin-Node.Js.git
+git clone https://github.com/JorgeBublitz/node-jwt-auth-api.git
 cd ApiLogin-Node.Js
 npm install
 cp .env.example .env         # preencha DATABASE_URL e os segredos JWT
@@ -94,3 +94,11 @@ npm run dev                  # http://localhost:3000/api
 ## Licença
 
 MIT
+
+## Execução com Docker Compose
+
+Sobe a API e o PostgreSQL 17 com migrations automáticas em um único comando:
+
+```bash
+docker compose up --build
+```
