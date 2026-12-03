@@ -13,8 +13,14 @@ const app: Application = express();
 
 // Segurança e parsing
 app.use(helmet());
-app.use(express.json());
-app.use(express.urlencoded({ extended: true }));
+app.use(express.json({ limit: '100kb' }));
+app.use(express.urlencoded({ extended: true, limit: '100kb' }));
+
+// Evita cache de tokens e respostas autenticadas
+app.use('/api', (_req: Request, res: Response, next: NextFunction) => {
+  res.setHeader('Cache-Control', 'no-store');
+  next();
+});
 
 // CORS configurável via variável de ambiente
 const allowedOrigins = env.corsOrigin.split(',').map((origin) => origin.trim());
@@ -37,6 +43,11 @@ const globalLimiter = rateLimit({
 });
 app.use('/api', globalLimiter);
 
+// Health check na raiz (além de /api/health)
+app.get('/health', (_req: Request, res: Response) => {
+  res.status(200).json({ status: 'ok' });
+});
+
 // Documentação Swagger
 app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(swaggerDocument));
 
@@ -54,7 +65,10 @@ app.use((err: Error & { type?: string }, _req: Request, res: Response, _next: Ne
     return res.status(err.statusCode).json({ error: err.message });
   }
 
-  // JSON malformado no corpo da requisição
+  // Payload acima do limite ou JSON malformado no corpo da requisição
+  if (err.type === 'entity.too.large') {
+    return res.status(413).json({ error: 'Payload excede o limite permitido' });
+  }
   if (err.type === 'entity.parse.failed') {
     return res.status(400).json({ error: 'JSON inválido no corpo da requisição' });
   }
