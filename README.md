@@ -1,104 +1,121 @@
-# Auth API: autenticação com JWT e refresh token
+<div align="center">
+
+# Node JWT Auth API
+
+**Serviço standalone de autenticação JWT com Access Token, rotação de Refresh Token persistida em PostgreSQL, validação Zod e documentação Swagger.**
 
 [![CI](https://github.com/JorgeBublitz/node-jwt-auth-api/actions/workflows/ci.yml/badge.svg)](https://github.com/JorgeBublitz/node-jwt-auth-api/actions/workflows/ci.yml)
-![Node.js](https://img.shields.io/badge/Node.js-22-339933?logo=node.js&logoColor=white)
-![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178C6?logo=typescript&logoColor=white)
-[![Licença](https://img.shields.io/badge/licen%C3%A7a-MIT-informational)](LICENSE)
+[![TypeScript](https://img.shields.io/badge/TypeScript-5.9-3178C6?style=flat-square&logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
+[![Node.js](https://img.shields.io/badge/Node.js-Express_5-339933?style=flat-square&logo=node.js&logoColor=white)](https://expressjs.com/)
+[![Prisma](https://img.shields.io/badge/Prisma-6-2D3748?style=flat-square&logo=prisma&logoColor=white)](https://www.prisma.io/)
+[![PostgreSQL](https://img.shields.io/badge/PostgreSQL-17-4169E1?style=flat-square&logo=postgresql&logoColor=white)](https://www.postgresql.org/)
+[![Zod](https://img.shields.io/badge/Zod-4-3E67B1?style=flat-square&logo=zod&logoColor=white)](https://zod.dev/)
+[![Vitest](https://img.shields.io/badge/Vitest-3-6E9F18?style=flat-square&logo=vitest&logoColor=white)](https://vitest.dev/)
 
-API de autenticação pronta para servir de base a outros projetos: cadastro, login, sessão com access token de curta duração e refresh token com **rotação** e **revogação**.
+[Visão Geral](#visão-geral) · [Funcionalidades](#funcionalidades) · [Arquitetura](#arquitetura) · [Endpoints](#principais-endpoints) · [Segurança](#segurança--qualidade) · [Como Rodar](#como-rodar)
 
-## Como funciona a sessão
+</div>
+
+---
+
+## Visão Geral
+
+A **Node JWT Auth API** é uma API de autenticação pronta para produção desenvolvida com Node.js, Express 5, TypeScript, Prisma e PostgreSQL. Ela implementa o ciclo completo de identidade — registro, login, renovação com rotação de refresh token, logout com revogação e consulta do perfil autenticado — com foco em boas práticas de segurança HTTP e criptográfica.
+
+## Funcionalidades
+
+- **Cadastro e Login:** criação de conta com verificação de e-mail duplicado (`409`) e autenticação com emissão simultânea de `accessToken` (padrão `15m`) e `refreshToken` (padrão `7d`).
+- **Rotação de Refresh Token:** a cada chamada em `POST /api/auth/refresh`, o refresh token anterior é validado, removido do PostgreSQL e substituído por um novo par de tokens com `jwtid` único (`crypto.randomUUID()`).
+- **Revogação no Logout:** `POST /api/auth/logout` remove o refresh token persistido no banco de dados, encerrando a sessão.
+- **Perfil Autenticado:** `GET /api/auth/me` retorna os dados do usuário validado pelo middleware JWT.
+- **Swagger UI e Health Checks:** documentação interativa em `/api-docs` e monitoramento em `/health` e `/api/health`.
+
+## Arquitetura
 
 ```mermaid
-sequenceDiagram
-    participant C as Cliente
-    participant A as API
-    participant DB as PostgreSQL
-    C->>A: POST /auth/login (email, senha)
-    A->>DB: confere o hash da senha (bcrypt)
-    A->>DB: salva o refresh token
-    A-->>C: accessToken (15 min) + refreshToken (7 dias)
-    C->>A: GET /auth/me (Bearer accessToken)
-    A-->>C: dados do usuário
-    C->>A: POST /auth/refresh (refreshToken)
-    A->>DB: apaga o token antigo e salva um novo (rotação)
-    A-->>C: novo par de tokens
-    C->>A: POST /auth/logout (refreshToken)
-    A->>DB: revoga o refresh token
+flowchart LR
+    Client["Cliente Web / Mobile"] --> App["Express 5\nHelmet · RateLimit · CORS · no-store"]
+    App --> Routes["Auth Routes (/api/auth)\nauthLimiter · validate (Zod) · authMiddleware"]
+    Routes --> Ctrl["AuthController"]
+    Ctrl --> Svc["AuthService\n(JwtUtil · HashUtil)"]
+    Svc --> Prisma["Prisma ORM"]
+    Prisma --> DB[("PostgreSQL\nusers · refresh_tokens")]
 ```
 
-## Destaques técnicos
+```text
+node-jwt-auth-api/
+├── .github/workflows/ci.yml      # Pipeline CI (Postgres 16, migrate diff, typecheck, lint, test, build)
+├── prisma/
+│   ├── schema.prisma             # Modelos User (users) e RefreshToken (refresh_tokens)
+│   └── migrations/               # Migration inicial versionada
+├── src/
+│   ├── config/                   # env.ts (validação >= 32 chars nos segredos), prisma.ts, swagger.ts
+│   ├── controllers/              # auth.controller.ts
+│   ├── middlewares/              # auth.middleware.ts, validate.middleware.ts
+│   ├── routes/                   # index.ts e auth.routes.ts
+│   ├── services/                 # auth.service.ts (registro, login, rotação, logout)
+│   ├── types/                    # jwt.types.ts
+│   ├── utils/                    # app-error.ts, hash.util.ts, jwt.util.ts, validation.schemas.ts
+│   ├── app.ts                    # Middlewares de segurança, Swagger e error handler global
+│   └── server.ts                 # Servidor HTTP, graceful shutdown e listeners de processo
+├── tests/                        # auth.test.ts (Vitest + Supertest)
+├── Dockerfile
+└── docker-compose.yml            # PostgreSQL 17 + API
+```
 
-- **Rotação de refresh token**: cada renovação invalida o token anterior. Um token roubado deixa de funcionar assim que o usuário legítimo renova a sessão.
-- **Refresh tokens guardados no banco**, o que permite revogar sessões no logout.
-- **Tokens com `jti` único**, então dois logins no mesmo segundo nunca geram tokens iguais.
-- **Validação com Zod** e e-mails normalizados para minúsculas.
-- **Segurança**: bcrypt, Helmet, CORS configurável, rate limiting e a mesma mensagem de erro para e-mail inexistente e senha errada.
-- **TypeScript em modo `strict`**, documentação Swagger e **testes de integração** (Vitest + Supertest) rodando no **GitHub Actions**.
-
-## Endpoints
-
-Base: `/api`
+## Principais Endpoints
 
 | Método | Rota | Autenticação | Descrição |
-| --- | --- | --- | --- |
-| `POST` | `/auth/register` | não | Cria a conta e já devolve os tokens |
-| `POST` | `/auth/login` | não | Devolve access token e refresh token |
-| `POST` | `/auth/refresh` | refresh token | Rotaciona o refresh token e gera um novo par |
-| `POST` | `/auth/logout` | refresh token | Revoga o refresh token |
-| `GET` | `/auth/me` | Bearer | Dados do usuário autenticado |
-| `GET` | `/health` | não | Status da API |
+| :--- | :--- | :---: | :--- |
+| `GET` | `/health` e `/api/health` | Pública | Health check da API |
+| `GET` | `/api-docs` | Pública | Documentação interativa Swagger UI |
+| `POST` | `/api/auth/register` | Pública (rate limit estrito) | Cadastra usuário e retorna `{ accessToken, refreshToken }` |
+| `POST` | `/api/auth/login` | Pública (rate limit estrito) | Autentica credenciais e retorna `{ accessToken, refreshToken }` |
+| `POST` | `/api/auth/refresh` | Refresh Token (rate limit estrito) | Rotaciona o refresh token e emite novo par de tokens |
+| `POST` | `/api/auth/logout` | Refresh Token no body | Revoga o refresh token no banco de dados |
+| `GET` | `/api/auth/me` | Bearer JWT | Retorna dados do usuário autenticado |
 
-A documentação interativa fica em `http://localhost:3000/api-docs`.
+## Segurança & Qualidade
 
-```bash
-curl -X POST http://localhost:3000/api/auth/register \
-  -H "Content-Type: application/json" \
-  -d '{"name": "Jorge", "email": "jorge@email.com", "password": "senha1234"}'
-```
+- **Validação de Segredos no Startup:** `src/config/env.ts` exige `JWT_ACCESS_SECRET` e `JWT_REFRESH_SECRET` com no mínimo **32 caracteres**, falhando imediatamente caso não atendam ao requisito.
+- **JWT `HS256` + `jwtid` Único:** assinaturas validadas exclusivamente com `algorithms: ['HS256']`, segredos distintos para access e refresh tokens e `jwtid: randomUUID()` para impedir colisão entre tokens emitidos no mesmo segundo.
+- **Proteção contra Brute-Force e Enumeração:** rate limit global (`100 req / 15 min` em `/api`), rate limit estrito (`10 req / 1 min` em `/register`, `/login` e `/refresh`) e resposta genérica `"Credenciais inválidas"` no login.
+- **Hardening HTTP:** `helmet()`, limite de payload de `100kb` (com tratamento explícito de `413` e `400`), `Cache-Control: no-store` em `/api`, CORS configurável via `CORS_ORIGIN` e senhas com `bcryptjs`.
+- **Testes e CI:** suíte de testes de integração (`tests/auth.test.ts`) com Vitest + Supertest e pipeline no GitHub Actions com PostgreSQL 16, `prisma migrate diff`, `typecheck`, `lint`, `test` e `build`.
 
-## Stack
+## Como Rodar
 
-Node.js · TypeScript · Express 5 · Prisma · PostgreSQL · JWT · bcryptjs · Zod · Helmet · Swagger · Vitest · GitHub Actions
-
-## Como rodar localmente
-
-**Pré-requisitos:** Node.js 20 ou superior e um PostgreSQL acessível.
-
-```bash
-git clone https://github.com/JorgeBublitz/node-jwt-auth-api.git
-cd ApiLogin-Node.Js
-npm install
-cp .env.example .env         # preencha DATABASE_URL e os segredos JWT
-npx prisma migrate deploy    # cria as tabelas
-npm run dev                  # http://localhost:3000/api
-```
-
-| Variável | Descrição |
-| --- | --- |
-| `DATABASE_URL` | Conexão com o PostgreSQL |
-| `JWT_ACCESS_SECRET` / `JWT_REFRESH_SECRET` | Segredos de assinatura (use valores longos e diferentes) |
-| `JWT_ACCESS_EXPIRATION` / `JWT_REFRESH_EXPIRATION` | Validade dos tokens (padrão `15m` e `7d`) |
-| `CORS_ORIGIN` | Origens permitidas em produção, separadas por vírgula |
-| `PORT` / `NODE_ENV` | Porta e ambiente |
-
-## Scripts
-
-| Comando | O que faz |
-| --- | --- |
-| `npm run dev` | Servidor com recarga automática |
-| `npm test` | Testes de integração (limpa o banco do `DATABASE_URL`; use um banco só para testes) |
-| `npm run lint` / `npm run typecheck` | ESLint e checagem de tipos |
-| `npm run build` / `npm start` | Build de produção e execução |
-
-## Licença
-
-MIT
-
-## Execução com Docker Compose
-
-Sobe a API e o PostgreSQL 17 com migrations automáticas em um único comando:
+### Com Docker Compose (recomendado)
 
 ```bash
 docker compose up --build
 ```
+
+A API ficará disponível em `http://localhost:3000/api` e o Swagger UI em `http://localhost:3000/api-docs`.
+
+### Execução Local
+
+```bash
+cp .env.example .env
+# Defina DATABASE_URL e segredos JWT (>= 32 caracteres), ex.: openssl rand -hex 32
+
+npm install
+npm run prisma:generate
+npm run prisma:deploy
+npm run dev
+```
+
+### Scripts úteis
+
+| Comando | Descrição |
+| :--- | :--- |
+| `npm run dev` | Inicia em desenvolvimento (`ts-node-dev`) |
+| `npm test` | Executa a suíte de testes (`vitest run`) |
+| `npm run typecheck` | Verifica tipos TypeScript (`tsc --noEmit`) |
+| `npm run lint` | Executa ESLint |
+| `npm run build` / `npm start` | Compila com `tsc` e executa `dist/server.js` |
+| `npm run prisma:studio` | Abre o Prisma Studio |
+
+---
+
+Desenvolvido por Jorge Bublitz
