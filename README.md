@@ -1,3 +1,5 @@
+﻿<p align="center"><img src="./assets/banner.svg" alt="Node JWT Auth API — Reusable Auth Service" width="100%" /></p>
+
 <div align="center">
 
 # Node JWT Auth API
@@ -119,3 +121,4 @@ npm run dev
 ---
 
 Desenvolvido por Jorge Bublitz
+

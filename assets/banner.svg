@@ -1,0 +1,31 @@
+﻿<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 300" width="1200" height="300">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0B0F1A"/><stop offset="100%" stop-color="#3B0764"/>
+    </linearGradient>
+    <linearGradient id="accent" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#8B5CF6"/><stop offset="100%" stop-color="#EC4899"/>
+    </linearGradient>
+  </defs>
+  <rect width="1200" height="300" rx="18" fill="url(#bg)"/>
+  <rect width="1200" height="5" fill="url(#accent)"/>
+  <text x="56" y="68" fill="#F8FAFC" font-family="Segoe UI, Inter, sans-serif" font-size="34" font-weight="700">Node JWT Auth API — Reusable Auth Service</text>
+  <text x="56" y="102" fill="#94A3B8" font-family="Segoe UI, Inter, sans-serif" font-size="16">TypeScript · Express · Prisma · PostgreSQL · Rotating Refresh Tokens · Swagger · Docker · 10 Tests</text>
+  <g font-family="Segoe UI, Inter, sans-serif">
+    <rect x="56" y="138" width="255" height="86" rx="12" fill="#1E293B" stroke="#8B5CF6" stroke-width="1.5"/>
+    <text x="183" y="172" text-anchor="middle" fill="#F8FAFC" font-size="14" font-weight="700">JWT Access + Refresh</text>
+    <text x="183" y="196" text-anchor="middle" fill="#CBD5E1" font-size="12">Rotação · Revogação · Logout</text>
+
+    <rect x="333" y="138" width="255" height="86" rx="12" fill="#1E293B" stroke="#EC4899" stroke-width="1.5"/>
+    <text x="460" y="172" text-anchor="middle" fill="#F8FAFC" font-size="14" font-weight="700">Segurança de Borda</text>
+    <text x="460" y="196" text-anchor="middle" fill="#CBD5E1" font-size="12">bcrypt · Zod · Helmet · Rate Limit</text>
+
+    <rect x="610" y="138" width="255" height="86" rx="12" fill="#1E293B" stroke="#8B5CF6" stroke-width="1.5"/>
+    <text x="737" y="172" text-anchor="middle" fill="#F8FAFC" font-size="14" font-weight="700">PostgreSQL + Prisma</text>
+    <text x="737" y="196" text-anchor="middle" fill="#CBD5E1" font-size="12">Persistência de Sessões &amp; Usuários</text>
+
+    <rect x="887" y="138" width="257" height="86" rx="12" fill="#1E293B" stroke="#10B981" stroke-width="1.5"/>
+    <text x="1015" y="172" text-anchor="middle" fill="#34D399" font-size="14" font-weight="700">10 Vitest + Postgres CI</text>
+    <text x="1015" y="196" text-anchor="middle" fill="#CBD5E1" font-size="12">Swagger UI · Docker Ready</text>
+  </g>
+</svg>
